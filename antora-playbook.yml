@@ -23,9 +23,9 @@ content:
       branches:
         - 3.x
       start_paths: assertj-*/src/docs/antora
-    - url: https://github.com/marcphilipp/assertj-db
+    - url: https://github.com/assertj/assertj-db
       branches:
-        - antora-javadoc
+        - main
       start_paths: src/docs/antora
 asciidoc:
   sourcemap: true
