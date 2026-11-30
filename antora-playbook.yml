@@ -22,10 +22,12 @@ content:
     - url: https://github.com/assertj/assertj
       branches:
         - 3.x
+        - antora/*
       start_paths: assertj-*/src/docs/antora
     - url: https://github.com/assertj/assertj-db
       branches:
         - main
+        - antora/*
       start_paths: src/docs/antora
 asciidoc:
   sourcemap: true
