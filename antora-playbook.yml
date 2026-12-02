@@ -21,6 +21,7 @@ content:
         - assertj-swing
     - url: https://github.com/assertj/assertj
       branches:
+        - main
         - 3.x
         - antora/*
       start_paths: assertj-*/src/docs/antora
