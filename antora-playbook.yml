@@ -24,11 +24,22 @@ content:
         - main
         - 3.x
         - antora/*
+      tags:
+        - assertj-build-*
+        # released before the docs moved into the repository
+        - '!assertj-build-3.2{4..6}.*'
+        - '!assertj-build-3.27.{0..7}'
+        - '!assertj-build-4.0.0-M1'
       start_paths: assertj-*/src/docs/antora
     - url: https://github.com/assertj/assertj-db
       branches:
         - main
         - antora/*
+      tags:
+        - assertj-db-*
+        # released before the docs moved into the repository
+        - '!assertj-db-{1,2}.*'
+        - '!assertj-db-3.0.{0..2}'
       start_paths: src/docs/antora
 asciidoc:
   sourcemap: true
