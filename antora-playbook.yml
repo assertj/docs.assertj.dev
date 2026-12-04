@@ -4,7 +4,8 @@ antora:
     - require: './extensions/latest-patch.js'
     - require: './extensions/collector-cache.js'
     - '@antora/collector-extension'
-    - antora-pagefind-extension
+    - require: antora-pagefind-extension
+      latest_version_filter: true
     - '@springio/antora-extensions/root-attachments-extension'
     - require: '@springio/antora-xref-extension'
 site:
