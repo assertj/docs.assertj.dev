@@ -62,6 +62,7 @@ runtime:
     failure_level: warn
 urls:
   redirect_facility: static
+  html_extension_style: indexify
 ui:
   bundle:
     url: https://github.com/assertj/antora-ui/releases/latest/download/ui-bundle.zip
