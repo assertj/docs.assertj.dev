@@ -12,3 +12,7 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    ignore:
+      # 6.3.0 pulls in @actions/glob 0.7.0, which depends on a vulnerable minimatch 10.x
+      - dependency-name: "@actions/cache"
+        versions: ["6.3.0"]
