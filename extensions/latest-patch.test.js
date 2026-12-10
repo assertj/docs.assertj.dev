@@ -105,6 +105,7 @@ test('adds aliases under current for the pages of the latest release only', () =
     page('swing', '', 'index.adoc'),
     page('next', '1.0.0', 'index.adoc'),
   ]
+  const javadoc = { src: { component: 'core', version: '3.27.8', family: 'attachment', relative: 'api/index.html' } }
   const added = []
   addCurrentAliases({
     getComponents: () => [
@@ -113,11 +114,16 @@ test('adds aliases under current for the pages of the latest release only', () =
       { name: 'next', latest: { version: '1.0.0', prerelease: '-SNAPSHOT' } },
     ],
     findBy: ({ component, version }) => pages.filter(({ src }) => src.component === component && src.version === version),
+    getById: ({ component, version, family, relative }) =>
+      family === 'attachment' && relative === 'api/index.html' && component === 'core' && version === '3.27.8'
+        ? javadoc
+        : undefined,
     addFile: (file) => added.push(file),
   })
   const alias = (relative) => ({ component: 'core', version: 'current', module: 'ROOT', family: 'alias', relative })
   assert.deepStrictEqual(added, [
     { src: alias('index.adoc'), rel: pages[0] },
     { src: alias('guide/soft.adoc'), rel: pages[1] },
+    { src: alias('api/index.adoc'), rel: javadoc },
   ])
 })
