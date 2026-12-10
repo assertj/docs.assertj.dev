@@ -2,7 +2,7 @@
 
 const assert = require('node:assert')
 const { test } = require('node:test')
-const { outdated, versionSegment } = require('./latest-patch')
+const { addCurrentAliases, outdated, releasedLines, versionSegment } = require('./latest-patch')
 
 const bucket = (name, refname, tag = refname) => ({ name, origins: [{ refname, tag }] })
 const branch = (name, refname) => ({ name, origins: [{ refname, branch: refname }] })
@@ -75,10 +75,49 @@ test('publishes a milestone or release candidate under major.minor', () => {
   assert.strictEqual(versionSegment({ version: '4.0.0-RC2', prerelease: true }), '4.0')
 })
 
-test('publishes a snapshot next to its release line', () => {
-  assert.strictEqual(versionSegment({ version: '3.27.9', prerelease: '-SNAPSHOT' }), '3.27-SNAPSHOT')
+const segments = (versions) => versions.map((it) => versionSegment(it, releasedLines(versions)))
+
+test('publishes a snapshot under major.minor while its line has no release', () => {
+  const versions = [{ version: '4.0.0', prerelease: '-SNAPSHOT' }, { version: '3.27.8' }]
+  assert.deepStrictEqual(segments(versions), ['4.0', '3.27'])
+})
+
+test('publishes a snapshot next to its line once that has a release, milestone or release candidate', () => {
+  const snapshot = (version) => ({ version, prerelease: '-SNAPSHOT' })
+  assert.deepStrictEqual(segments([snapshot('3.27.9'), { version: '3.27.8' }]), ['3.27-SNAPSHOT', '3.27'])
+  assert.deepStrictEqual(segments([{ version: '4.0.0-M2', prerelease: true }, snapshot('4.0.0')]), [
+    '4.0',
+    '4.0-SNAPSHOT',
+  ])
 })
 
 test('leaves unversioned components alone', () => {
   assert.strictEqual(versionSegment({ version: '' }), undefined)
+})
+
+test('adds aliases under current for the pages of the latest release only', () => {
+  const page = (component, version, relative, out = {}) => ({ src: { component, version, module: 'ROOT', relative }, out })
+  const pages = [
+    page('core', '3.27.8', 'index.adoc'),
+    page('core', '3.27.8', 'guide/soft.adoc'),
+    page('core', '3.27.8', 'unpublished.adoc', null),
+    page('core', '4.0.0', 'index.adoc'),
+    page('swing', '', 'index.adoc'),
+    page('next', '1.0.0', 'index.adoc'),
+  ]
+  const added = []
+  addCurrentAliases({
+    getComponents: () => [
+      { name: 'core', latest: { version: '3.27.8' } },
+      { name: 'swing', latest: { version: '' } },
+      { name: 'next', latest: { version: '1.0.0', prerelease: '-SNAPSHOT' } },
+    ],
+    findBy: ({ component, version }) => pages.filter(({ src }) => src.component === component && src.version === version),
+    addFile: (file) => added.push(file),
+  })
+  const alias = (relative) => ({ component: 'core', version: 'current', module: 'ROOT', family: 'alias', relative })
+  assert.deepStrictEqual(added, [
+    { src: alias('index.adoc'), rel: pages[0] },
+    { src: alias('guide/soft.adoc'), rel: pages[1] },
+  ])
 })
