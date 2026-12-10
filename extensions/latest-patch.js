@@ -37,6 +37,7 @@ module.exports.register = function () {
 
 // Redirects /<component>/current/<page> to that page of the component's latest release, for links that should not
 // name a version. Antora's urls.latest_version_segment only redirects the start page when redirect_facility is static.
+// The start page of the Javadoc is redirected as well: /<component>/current/api/
 function addCurrentAliases (contentCatalog) {
   for (const { name: component, latest } of contentCatalog.getComponents()) {
     if (!latest.version || latest.prerelease) continue
@@ -45,6 +46,9 @@ function addCurrentAliases (contentCatalog) {
       const { module, relative } = page.src
       contentCatalog.addFile({ src: { component, version: 'current', module, family: 'alias', relative }, rel: page })
     }
+    const id = { component, version: latest.version, module: 'ROOT', family: 'attachment', relative: 'api/index.html' }
+    const javadoc = contentCatalog.getById(id)
+    if (javadoc) contentCatalog.addFile({ src: { ...id, version: 'current', family: 'alias', relative: 'api/index.adoc' }, rel: javadoc })
   }
 }
 
