@@ -9,6 +9,7 @@ const VersionRx = /^(\d+\.\d+)\.\d+(?:-(?:M|RC)\d+)?$/
 /**
  * Publishes only the newest release (milestone, RC or patch) of each major.minor line of a component,
  * under /<major>.<minor>. A release is a tag or branch whose name ends in its version.
+ * The pages of the latest release of a component are also reachable under /current.
  * Must be registered before the collector extension so that dropped refs are never built.
  */
 module.exports.register = function () {
@@ -24,19 +25,44 @@ module.exports.register = function () {
   })
   this.once('componentsRegistered', ({ contentCatalog }) => {
     for (const component of contentCatalog.getComponents()) {
+      const released = releasedLines(component.versions)
       for (const componentVersion of component.versions) {
-        const segment = versionSegment(componentVersion)
+        const segment = versionSegment(componentVersion, released)
         if (segment) componentVersion.versionSegment = segment
       }
     }
   })
+  this.once('contentClassified', ({ contentCatalog }) => addCurrentAliases(contentCatalog))
 }
 
-// 3.27.8 and 4.0.0-M1 => 3.27 and 4.0, so a line keeps its URL from the first milestone on;
-// 3.27.9 with prerelease -SNAPSHOT => 3.27-SNAPSHOT, so it cannot collide with the release
-function versionSegment ({ version, prerelease }) {
+// Redirects /<component>/current/<page> to that page of the component's latest release, for links that should not
+// name a version. Antora's urls.latest_version_segment only redirects the start page when redirect_facility is static.
+function addCurrentAliases (contentCatalog) {
+  for (const { name: component, latest } of contentCatalog.getComponents()) {
+    if (!latest.version || latest.prerelease) continue
+    for (const page of contentCatalog.findBy({ component, version: latest.version, family: 'page' })) {
+      if (!page.out) continue
+      const { module, relative } = page.src
+      contentCatalog.addFile({ src: { component, version: 'current', module, family: 'alias', relative }, rel: page })
+    }
+  }
+}
+
+// 3.27.8 and 4.0.0-M1 => 3.27 and 4.0, so a line keeps its URL from the first milestone on.
+// 4.0.0 with prerelease -SNAPSHOT => 4.0 too, so links to a line work before its first release (released Javadoc
+// links to its own line), unless a release of that line is published: then 4.0-SNAPSHOT, so they cannot collide.
+function versionSegment ({ version, prerelease }, released = new Set()) {
   const line = version.match(VersionRx)?.[1]
-  return line && (typeof prerelease === 'string' ? line + prerelease : line)
+  return line && (isSnapshot({ prerelease }) && released.has(line) ? line + prerelease : line)
+}
+
+// the major.minor lines of a component that a release, milestone or release candidate is published for
+function releasedLines (versions) {
+  return new Set(versions.filter((it) => !isSnapshot(it)).map((it) => versionSegment(it)))
+}
+
+function isSnapshot ({ prerelease }) {
+  return typeof prerelease === 'string'
 }
 
 // Returns the refs (a bucket and one of its origins) that are not the newest release of their component's major.minor line.
@@ -74,4 +100,6 @@ function compare (a, b) {
 }
 
 module.exports.outdated = outdated
+module.exports.addCurrentAliases = addCurrentAliases
 module.exports.versionSegment = versionSegment
+module.exports.releasedLines = releasedLines
