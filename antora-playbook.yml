@@ -9,7 +9,7 @@ antora:
     - '@springio/antora-extensions/root-attachments-extension'
     - require: '@springio/antora-xref-extension'
 site:
-  title: AssertJ Docs
+  title: AssertJ
   url: https://docs.assertj.dev
   robots: allow
 content:
