@@ -1,6 +1,6 @@
 # AssertJ Documentation Site
 
-This branch contains the Antora project for building AssertJ's documentation site.
+This repository contains the Antora project for building AssertJ's documentation site.
 
 ## Prerequisites
 
@@ -27,7 +27,7 @@ npm run serve
 ```
 
 This serves the built site at http://localhost:8080.
-The search only works when the site is served via HTTP, not when opening the files directly.
+Search works only when the site is served via HTTP, not when opening the files directly.
 
 ## Search
 
