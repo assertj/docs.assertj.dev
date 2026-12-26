@@ -12,7 +12,7 @@
   "dependencies": {
     "@actions/cache": "6.2.0",
     "@antora/collector-extension": "1.0.3",
-    "@springio/antora-extensions": "1.14.13",
+    "@springio/antora-extensions": "1.14.14",
     "@springio/antora-xref-extension": "1.0.0-alpha.5",
     "antora-pagefind-extension": "github:marcphilipp/antora-pagefind-extension#v0.6.0"
   },
