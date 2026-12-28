@@ -26,7 +26,7 @@ Writing assertions for your own classes is easy, allowing tests to reflect the d
 [.feature.feature-community]
 === Community driven
 
-As a fork of Fest Assert, AssertJ listens to its community and provides useful assertions, while remaining open and free forever.
+AssertJ exists to support the developer community by listening to users and providing the assertions they find most useful, while remaining open and free forever.
 
 [.modules-heading]
 == Assertions for popular libraries
