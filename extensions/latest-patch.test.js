@@ -2,7 +2,9 @@
 
 const assert = require('node:assert')
 const { test } = require('node:test')
-const { addCurrentAliases, outdated, releasedLines, versionSegment } = require('./latest-patch')
+const ContentCatalog = require('@antora/content-classifier/content-catalog')
+const produceRedirects = require('@antora/redirect-producer')
+const { addVersionlessAliases, outdated, releasedLines, versionSegment } = require('./latest-patch')
 
 const bucket = (name, refname, tag = refname) => ({ name, origins: [{ refname, tag }] })
 const branch = (name, refname) => ({ name, origins: [{ refname, branch: refname }] })
@@ -95,7 +97,7 @@ test('leaves unversioned components alone', () => {
   assert.strictEqual(versionSegment({ version: '' }), undefined)
 })
 
-test('adds aliases under current for the pages of the latest release only', () => {
+test('adds versionless aliases for the pages of the latest release only', () => {
   const page = (component, version, relative, out = {}) => ({ src: { component, version, module: 'ROOT', relative }, out })
   const pages = [
     page('core', '3.27.8', 'index.adoc'),
@@ -104,14 +106,16 @@ test('adds aliases under current for the pages of the latest release only', () =
     page('core', '4.0.0', 'index.adoc'),
     page('swing', '', 'index.adoc'),
     page('next', '1.0.0', 'index.adoc'),
+    page('milestone', '2.0.0-M1', 'index.adoc'),
   ]
   const javadoc = { src: { component: 'core', version: '3.27.8', family: 'attachment', relative: 'api/index.html' } }
   const added = []
-  addCurrentAliases({
+  addVersionlessAliases({
     getComponents: () => [
       { name: 'core', latest: { version: '3.27.8' } },
       { name: 'swing', latest: { version: '' } },
       { name: 'next', latest: { version: '1.0.0', prerelease: '-SNAPSHOT' } },
+      { name: 'milestone', latest: { version: '2.0.0-M1', prerelease: true } },
     ],
     findBy: ({ component, version }) => pages.filter(({ src }) => src.component === component && src.version === version),
     getById: ({ component, version, family, relative }) =>
@@ -120,10 +124,39 @@ test('adds aliases under current for the pages of the latest release only', () =
         : undefined,
     addFile: (file) => added.push(file),
   })
-  const alias = (relative) => ({ component: 'core', version: 'current', module: 'ROOT', family: 'alias', relative })
+  const alias = (relative) => ({ component: 'core', version: '', module: 'ROOT', family: 'alias', relative })
   assert.deepStrictEqual(added, [
     { src: alias('index.adoc'), rel: pages[0] },
     { src: alias('guide/soft.adoc'), rel: pages[1] },
     { src: alias('api/index.adoc'), rel: javadoc },
   ])
+})
+
+test('publishes versionless static redirects to the latest versioned pages and Javadoc entry point', () => {
+  const catalog = new ContentCatalog({ urls: { htmlExtensionStyle: 'indexify' } })
+  catalog.registerComponentVersion('core', '3.27.8', { versionSegment: '3.27' })
+  catalog.registerComponentVersion('core', '4.0.0', { versionSegment: '4.0', prerelease: '-SNAPSHOT' })
+  const page = (module, relative) => catalog.addFile({
+    src: { component: 'core', version: '3.27.8', module, family: 'page', relative },
+  })
+  page('ROOT', 'index.adoc')
+  page('guide', 'soft.adoc')
+  catalog.addFile({
+    src: { component: 'core', version: '3.27.8', module: 'ROOT', family: 'attachment', relative: 'api/index.html' },
+    out: { path: 'core/3.27/api/index.html' },
+    pub: { url: '/core/3.27/api/' },
+  })
+
+  addVersionlessAliases(catalog)
+  const aliases = catalog.findBy({ family: 'alias' })
+  produceRedirects({ site: { url: 'https://docs.example.com' }, urls: { redirectFacility: 'static', htmlExtensionStyle: 'indexify' } }, aliases)
+
+  assert.deepStrictEqual(aliases.map(({ pub, rel }) => [pub.url, rel.pub.url]), [
+    ['/core/', '/core/3.27/'],
+    ['/core/guide/soft/', '/core/3.27/guide/soft/'],
+    ['/core/api/', '/core/3.27/api/'],
+  ])
+  for (const alias of aliases) {
+    assert.match(alias.contents.toString(), /<meta http-equiv="refresh"/)
+  }
 })

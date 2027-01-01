@@ -9,7 +9,7 @@ const VersionRx = /^(\d+\.\d+)\.\d+(?:-(?:M|RC)\d+)?$/
 /**
  * Publishes only the newest release (milestone, RC or patch) of each major.minor line of a component,
  * under /<major>.<minor>. A release is a tag or branch whose name ends in its version.
- * The pages of the latest release of a component are also reachable under /current.
+ * The pages of the latest release of a component are also reachable without a version segment.
  * Must be registered before the collector extension so that dropped refs are never built.
  */
 module.exports.register = function () {
@@ -32,23 +32,22 @@ module.exports.register = function () {
       }
     }
   })
-  this.once('contentClassified', ({ contentCatalog }) => addCurrentAliases(contentCatalog))
+  this.once('contentClassified', ({ contentCatalog }) => addVersionlessAliases(contentCatalog))
 }
 
-// Redirects /<component>/current/<page> to that page of the component's latest release, for links that should not
-// name a version. Antora's urls.latest_version_segment only redirects the start page when redirect_facility is static.
-// The start page of the Javadoc is redirected as well: /<component>/current/api/
-function addCurrentAliases (contentCatalog) {
+// Redirects /<component>/<page> to that page of the component's latest release, for links that should not
+// name a version. The start page of the Javadoc is redirected as well: /<component>/api/
+function addVersionlessAliases (contentCatalog) {
   for (const { name: component, latest } of contentCatalog.getComponents()) {
     if (!latest.version || latest.prerelease) continue
     for (const page of contentCatalog.findBy({ component, version: latest.version, family: 'page' })) {
       if (!page.out) continue
       const { module, relative } = page.src
-      contentCatalog.addFile({ src: { component, version: 'current', module, family: 'alias', relative }, rel: page })
+      contentCatalog.addFile({ src: { component, version: '', module, family: 'alias', relative }, rel: page })
     }
     const id = { component, version: latest.version, module: 'ROOT', family: 'attachment', relative: 'api/index.html' }
     const javadoc = contentCatalog.getById(id)
-    if (javadoc) contentCatalog.addFile({ src: { ...id, version: 'current', family: 'alias', relative: 'api/index.adoc' }, rel: javadoc })
+    if (javadoc) contentCatalog.addFile({ src: { ...id, version: '', family: 'alias', relative: 'api/index.adoc' }, rel: javadoc })
   }
 }
 
@@ -104,6 +103,6 @@ function compare (a, b) {
 }
 
 module.exports.outdated = outdated
-module.exports.addCurrentAliases = addCurrentAliases
+module.exports.addVersionlessAliases = addVersionlessAliases
 module.exports.versionSegment = versionSegment
 module.exports.releasedLines = releasedLines
